@@ -7,15 +7,13 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <script>
   history.scrollRestoration = 'manual';
-  const isReload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
-  if (isReload) {
+  if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  window.addEventListener('pageshow', () => {
     if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    window.addEventListener('pageshow', () => {
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    }, { once: true });
-  }
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !location.hash) {
+  });
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     document.documentElement.classList.add('intro-active');
   }
 </script>
@@ -333,6 +331,7 @@
   .contact-item {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     gap: 4px;
     min-width: 0;
   }
@@ -349,8 +348,10 @@
     transition: color 0.15s;
     border-bottom: 1px dotted transparent;
     overflow-wrap: anywhere;
+    max-width: 100%;
   }
-  .contact-item a:hover {
+  .contact-item a:hover,
+  .contact-item a:focus-visible {
     color: var(--accent);
     border-bottom-color: var(--accent);
   }
@@ -364,8 +365,10 @@
   }
 
   /* ---------- RESPONSIVE ---------- */
+  @media (max-width: 900px) {
+    :root { --section-indent: 0px; }
+  }
   @media (max-width: 640px) {
-    :root { --section-indent: 32px; }
     html { scroll-padding-top: 124px; }
     .container { padding: 0 20px; }
     .topbar-inner { flex-wrap: wrap; gap: 12px; }
@@ -385,6 +388,7 @@
   }
 
   /* Opening title and page entrance */
+  html.intro-active { overflow: hidden; }
   .intro-active .topbar,
   .intro-active .hero .role,
   .intro-active section:not(.hero),
@@ -613,6 +617,7 @@
 <script>
   // Konami / playful: type to scroll sections
   document.addEventListener('keydown', (e) => {
+    if (document.documentElement.classList.contains('intro-active')) return;
     const map = { '1': 'about', '2': 'stack', '3': 'experience', '4': 'contact' };
     if (map[e.key]) {
       const el = document.getElementById(map[e.key]);
@@ -622,8 +627,14 @@
 
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+  let cancelOpening = () => {};
+
   async function openPage() {
-    if (!document.documentElement.classList.contains('intro-active')) return;
+    cancelOpening();
+    if (motionPreference.matches) return;
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    document.body.classList.remove('page-entering');
+    document.documentElement.classList.add('intro-active');
 
     const overlay = document.createElement('div');
     overlay.className = 'intro-overlay';
@@ -636,37 +647,45 @@
     overlay.append(logo);
     document.body.append(overlay);
 
-    let skipped = false;
+    let cancelled = false;
     let movement;
     const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-    function skip() {
-      skipped = true;
+    function cancel() {
+      cancelled = true;
       movement?.cancel();
       overlay.remove();
       document.documentElement.classList.remove('intro-active');
       clearListeners();
     }
-    function clearListeners() {
-      document.removeEventListener('pointerdown', skip);
-      document.removeEventListener('keydown', skip);
-      document.removeEventListener('wheel', skip);
-      document.removeEventListener('touchmove', skip);
-      window.removeEventListener('resize', skip);
-      motionPreference.removeEventListener('change', skip);
+    cancelOpening = cancel;
+
+    function flightFrames() {
+      const screen = overlay.getBoundingClientRect();
+      const originLeft = screen.left + (screen.width - logo.offsetWidth) / 2;
+      const originTop = screen.top + (screen.height - logo.offsetHeight) / 2;
+      const target = document.querySelector('.hero h1').getBoundingClientRect();
+      return [
+        { transform: 'translate(0, 0)' },
+        { transform: `translate(${target.left - originLeft}px, ${target.top - originTop}px)` }
+      ];
     }
-    document.addEventListener('pointerdown', skip, { once: true });
-    document.addEventListener('keydown', skip, { once: true });
-    document.addEventListener('wheel', skip, { once: true, passive: true });
-    document.addEventListener('touchmove', skip, { once: true, passive: true });
-    window.addEventListener('resize', skip, { once: true });
-    motionPreference.addEventListener('change', skip, { once: true });
+    function resizeFlight() {
+      if (movement?.playState === 'running') movement.effect.setKeyframes(flightFrames());
+    }
+    function clearListeners() {
+      window.removeEventListener('resize', resizeFlight);
+      window.visualViewport?.removeEventListener('resize', resizeFlight);
+      motionPreference.removeEventListener('change', cancel);
+    }
+    window.addEventListener('resize', resizeFlight);
+    window.visualViewport?.addEventListener('resize', resizeFlight);
+    motionPreference.addEventListener('change', cancel, { once: true });
 
     try {
-      // Allow the web font to settle before measuring the flight to the hero.
       await Promise.race([document.fonts.ready, pause(500)]);
       await pause(120);
       for (const letter of '[aerwetH]') {
-        if (skipped) return;
+        if (cancelled) return;
         const glyph = document.createElement('span');
         glyph.textContent = letter;
         if (letter === '[' || letter === ']') glyph.className = 'bracket';
@@ -675,29 +694,31 @@
         await pause(85);
       }
       await pause(200);
-      if (skipped) return;
+      if (cancelled) return;
 
-      const origin = logo.getBoundingClientRect();
-      const target = document.querySelector('.hero h1').getBoundingClientRect();
-      movement = logo.animate([
-        { transform: 'translate(0, 0)' },
-        { transform: `translate(${target.left - origin.left}px, ${target.top - origin.top}px)` }
-      ], { duration: 750, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
+      movement = logo.animate(flightFrames(), {
+        duration: 750, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards'
+      });
       await movement.finished;
-      if (skipped) return;
+      if (cancelled) return;
 
       document.body.classList.add('page-entering');
       document.documentElement.classList.remove('intro-active');
       overlay.remove();
       setTimeout(() => document.body.classList.remove('page-entering'), 700);
     } catch {
-      // Cancellation, font or animation errors must always leave the page readable.
-      skip();
+      // Leave the page readable if a browser cannot run the animation.
+      cancel();
     } finally {
       clearListeners();
     }
   }
 
+  // Mobile browsers may restore the document instead of loading it again.
+  window.addEventListener('pagehide', () => cancelOpening());
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) openPage();
+  });
   openPage();
 </script>
 
