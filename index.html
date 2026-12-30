@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>aerwetH</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<script>
+  history.scrollRestoration = 'manual';
+  const isReload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+  if (isReload) {
+    if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    window.addEventListener('pageshow', () => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }, { once: true });
+  }
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !location.hash) {
+    document.documentElement.classList.add('intro-active');
+  }
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --bg-elev: #111111;
+    --bg-card: #0d0d0d;
+    --border: #1f1f1f;
+    --border-bright: #2a2a2a;
+    --fg: #e5e5e5;
+    --fg-dim: #888888;
+    --fg-dimmer: #555555;
+    --accent: #00ff88;
+    --accent-warm: #ffb000;
+    --accent-red: #ff4444;
+    --mono: 'JetBrains Mono', 'IBM Plex Mono', 'Courier New', monospace;
+    --section-indent: 40px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; scroll-padding-top: 96px; }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.012) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.012) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  /* CRT scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0,0,0,0) 0px,
+      rgba(0,0,0,0) 2px,
+      rgba(0,0,0,0.04) 3px,
+      rgba(0,0,0,0) 4px
+    );
+    pointer-events: none;
+    z-index: 1000;
+    mix-blend-mode: overlay;
+  }
+
+  /* subtle vignette */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.6) 100%);
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  ::selection { background: var(--accent); color: var(--bg); }
+
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0 32px;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* ---------- TOP BAR ---------- */
+  .topbar {
+    border-bottom: 1px solid var(--border);
+    padding: 14px 0;
+    background: rgba(10,10,10,0.85);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .topbar-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--fg-dim);
+    gap: 16px;
+  }
+  .topbar-name { color: var(--fg); }
+  .topbar-right { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+  .topbar-right a {
+    color: var(--fg-dim);
+    text-decoration: none;
+    transition: color 0.15s;
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+  .topbar-right a:hover { color: var(--accent); }
+  a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 5px;
+  }
+
+  /* ---------- HERO ---------- */
+  .hero {
+    text-align: center;
+    padding: 80px 0 60px;
+    border-bottom: 1px dashed var(--border-bright);
+  }
+  .hero h1, .intro-logo {
+    font-family: var(--mono);
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    width: max-content;
+    margin: 0 auto 20px;
+  }
+  .hero h1 .bracket, .intro-logo .bracket { color: var(--fg-dimmer); }
+  .hero h1 .accent, .intro-logo .accent { color: var(--accent); }
+  .cursor {
+    display: inline-block;
+    width: 0.2em;
+    height: 0.75em;
+    background: var(--accent);
+    margin-left: 4px;
+    vertical-align: baseline;
+    animation: blink 1s steps(2) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .hero .role {
+    color: var(--fg-dim);
+    font-size: 15px;
+    margin: 0 auto 32px;
+    max-width: 600px;
+  }
+  .hero .role .hl { color: var(--fg); }
+
+  /* ---------- SECTIONS ---------- */
+  section { padding: 70px 0; border-bottom: 1px dashed var(--border-bright); }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+  .section-header .num {
+    color: var(--fg-dimmer);
+    font-size: 13px;
+    font-weight: 400;
+    flex: 0 0 24px;
+  }
+  .section-header h2 {
+    font-size: 1.5rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--fg);
+  }
+  .section-header .line {
+    flex: 1;
+    height: 1px;
+    background: var(--border-bright);
+    align-self: center;
+    margin-top: 4px;
+  }
+
+  /* ---------- ABOUT ---------- */
+  .prose {
+    font-size: 15px;
+    color: var(--fg);
+    margin-left: var(--section-indent);
+    line-height: 1.8;
+    overflow-wrap: break-word;
+  }
+  .prose p { margin-bottom: 18px; }
+  .prose p:last-child { margin-bottom: 0; }
+  .prose .hl { color: var(--accent); }
+  .prose .hl-warm { color: var(--accent-warm); }
+
+  /* ---------- STACK ---------- */
+  .stack-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    margin-left: var(--section-indent);
+  }
+  .stack-cell {
+    background: var(--bg-card);
+    padding: 24px;
+    transition: background 0.2s;
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+  .stack-cell:hover { background: var(--bg-elev); }
+  .stack-cell .label {
+    color: var(--accent);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .stack-cell .label::before {
+    content: '▸';
+    color: var(--accent);
+  }
+  .stack-cell ul { list-style: none; }
+  .stack-cell li {
+    padding: 4px 0;
+    color: var(--fg);
+    font-size: 13px;
+    border-bottom: 1px dotted var(--border-bright);
+  }
+  .stack-cell li:last-child { border-bottom: none; }
+  .stack-cell li::before {
+    content: '$ ';
+    color: var(--fg-dimmer);
+  }
+
+  /* ---------- EXPERIENCE TIMELINE ---------- */
+  .timeline {
+    position: relative;
+    padding-left: 28px;
+    margin-left: var(--section-indent);
+    overflow-wrap: break-word;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 8px;
+    bottom: 8px;
+    width: 1px;
+    background: var(--border-bright);
+  }
+  .timeline-item {
+    position: relative;
+    padding-bottom: 32px;
+  }
+  .timeline-item:last-child { padding-bottom: 0; }
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -28px;
+    top: 6px;
+    width: 13px;
+    height: 13px;
+    border: 2px solid var(--accent);
+    background: var(--bg);
+    border-radius: 2px;
+  }
+  .timeline-date {
+    font-size: 11px;
+    color: var(--fg-dimmer);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+  }
+  .timeline-role {
+    font-size: 14px;
+    color: var(--fg);
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+  .timeline-role .at { color: var(--fg-dimmer); margin: 0 6px; }
+  .timeline-role .org { color: var(--accent-warm); }
+  .timeline-desc {
+    font-size: 13px;
+    color: var(--fg-dim);
+    line-height: 1.7;
+    max-width: 640px;
+  }
+
+  /* ---------- CONTACT ---------- */
+  .contact-block {
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    padding: 32px;
+    position: relative;
+    margin-left: var(--section-indent);
+    min-width: 0;
+  }
+  .contact-block::before {
+    content: '// reach out';
+    position: absolute;
+    top: -10px;
+    left: 20px;
+    background: var(--bg);
+    padding: 0 10px;
+    color: var(--fg-dimmer);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .contact-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+    gap: 18px;
+  }
+  .contact-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .contact-item .key {
+    font-size: 11px;
+    color: var(--fg-dimmer);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .contact-item a {
+    color: var(--fg);
+    text-decoration: none;
+    font-size: 14px;
+    transition: color 0.15s;
+    border-bottom: 1px dotted transparent;
+    overflow-wrap: anywhere;
+  }
+  .contact-item a:hover {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  /* ---------- FOOTER ---------- */
+  footer {
+    padding: 32px 0;
+    color: var(--fg-dimmer);
+    font-size: 12px;
+    text-align: center;
+  }
+
+  /* ---------- RESPONSIVE ---------- */
+  @media (max-width: 640px) {
+    :root { --section-indent: 32px; }
+    html { scroll-padding-top: 124px; }
+    .container { padding: 0 20px; }
+    .topbar-inner { flex-wrap: wrap; gap: 12px; }
+    .topbar-right { gap: 14px; font-size: 11px; }
+    .section-header { gap: 8px; margin-bottom: 28px; }
+    .stack-grid { grid-template-columns: 1fr; }
+    .stack-cell { padding: 20px; }
+    .contact-block { padding: 24px 20px; }
+    .contact-block::before { left: 10px; }
+    .hero { padding: 60px 0 40px; }
+    section { padding: 50px 0; }
+  }
+  @media (max-width: 480px) {
+    .topbar { padding: 8px 0; }
+    .topbar-inner { gap: 4px; }
+    .topbar-right { width: 100%; justify-content: space-between; gap: 8px; }
+  }
+
+  /* Opening title and page entrance */
+  .intro-active .topbar,
+  .intro-active .hero .role,
+  .intro-active section:not(.hero),
+  .intro-active footer { opacity: 0; pointer-events: none; }
+  .intro-active .hero { border-bottom-color: transparent; }
+  .intro-active .hero h1 { visibility: hidden; }
+  .intro-overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 200;
+  }
+  .intro-logo { margin: 0; white-space: nowrap; }
+  .page-entering .topbar,
+  .page-entering .hero .role,
+  .page-entering section:not(.hero),
+  .page-entering footer { animation: pageEnter 0.65s ease both; }
+  @keyframes pageEnter {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .cursor { animation: none; }
+    .page-entering .topbar,
+    .page-entering .hero .role,
+    .page-entering section:not(.hero),
+    .page-entering footer { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="container topbar-inner">
+    <span class="topbar-name">aerweth</span>
+    <div class="topbar-right">
+      <a href="#about">about</a>
+      <a href="#stack">stack</a>
+      <a href="#experience">experience</a>
+      <a href="#contact">contact</a>
+    </div>
+  </div>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="container">
+    <h1>
+      <span class="bracket">[</span>aerwet<span class="accent">H</span><span class="bracket">]</span><span class="cursor"></span>
+    </h1>
+    <p class="role">
+      Software for <span class="hl">industrial automation, AGVs and AMRs.</span>
+    </p>
+
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="container">
+    <div class="section-header">
+      <span class="num">01.</span>
+      <h2>about</h2>
+      <span class="line"></span>
+    </div>
+    <div class="prose">
+      <p>
+        My experience is in software for <span class="hl">industrial automation, AGVs and AMRs.</span>
+        I work on vehicle firmware, hardware communication and high-level applications.
+        For AGV and AMR systems, this includes <span class="hl">mapping, localization,
+        navigation and sensor fusion</span>, as well as fleet management and traffic management.
+      </p>
+      <p>
+        <span class="hl-warm">Linux</span> is my daily development environment.
+        I work with C, C++ and Qt, focusing on clear, reliable software across the system.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- STACK -->
+<section id="stack">
+  <div class="container">
+    <div class="section-header">
+      <span class="num">02.</span>
+      <h2>stack</h2>
+      <span class="line"></span>
+    </div>
+    <div class="stack-grid">
+      <div class="stack-cell">
+        <div class="label">linux &amp; systems</div>
+        <ul>
+          <li>Linux environments</li>
+          <li>System services &amp; automation</li>
+          <li>Shell scripting</li>
+          <li>Embedded Linux</li>
+        </ul>
+      </div>
+      <div class="stack-cell">
+        <div class="label">communication</div>
+        <ul>
+          <li>TCP/IP &amp; UDP</li>
+          <li>CAN bus &amp; serial communication</li>
+          <li>Hardware integration</li>
+          <li>Networked systems</li>
+        </ul>
+      </div>
+      <div class="stack-cell">
+        <div class="label">software development</div>
+        <ul>
+          <li>C &middot; C++ &middot; Python</li>
+          <li>Qt applications</li>
+          <li>Concurrent programming</li>
+          <li>Build tools &amp; version control</li>
+        </ul>
+      </div>
+      <div class="stack-cell">
+        <div class="label">robotics</div>
+        <ul>
+          <li>Autonomous mobile systems</li>
+          <li>Mapping &amp; localization</li>
+          <li>Navigation &amp; fleet coordination</li>
+          <li>Embedded software</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EXPERIENCE -->
+<section id="experience">
+  <div class="container">
+    <div class="section-header">
+      <span class="num">03.</span>
+      <h2>experience</h2>
+      <span class="line"></span>
+    </div>
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="timeline-date">05.2024 — present</div>
+        <div class="timeline-role">
+          Computer Engineer <span class="at">@</span><span class="org">robotics &amp; automation</span>
+        </div>
+        <div class="timeline-desc">
+          AGV and AMR software, from embedded systems and hardware communication to mapping,
+          localization, navigation and fleet coordination.
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-date">02.2024 — 05.2024</div>
+        <div class="timeline-role">
+          Engineering Intern <span class="at">@</span><span class="org">robotics &amp; automation</span>
+        </div>
+        <div class="timeline-desc">
+          Qt applications, embedded Linux and communication systems for autonomous vehicles.
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-date">07.2023 — 08.2023</div>
+        <div class="timeline-role">
+          Engineering Intern <span class="at">@</span><span class="org">automation &amp; intralogistics</span>
+        </div>
+        <div class="timeline-desc">
+          Hardware integration, network communication and embedded software.
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-date">07.2022 — 09.2022</div>
+        <div class="timeline-role">
+          Engineering Intern
+        </div>
+        <div class="timeline-desc">
+          Backend services, API integration and containerized development environments.
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-date">2020 — 2024</div>
+        <div class="timeline-role">
+          B.Sc. Computer Engineering <span class="at">@</span><span class="org">university</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="container">
+    <div class="section-header">
+      <span class="num">04.</span>
+      <h2>contact</h2>
+      <span class="line"></span>
+    </div>
+    <div class="contact-block">
+      <div class="contact-grid">
+        <div class="contact-item">
+          <span class="key">// github</span>
+          <a href="https://github.com/" target="_blank" rel="noopener">github.com/aerwetH</a>
+        </div>
+        <div class="contact-item">
+          <span class="key">// email</span>
+          <a href="mailto:aerweth@gmail.com">aerweth@gmail.com</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container">
+    <div>&copy; 2026 aerwetH</div>
+  </div>
+</footer>
+
+<script>
+  // Konami / playful: type to scroll sections
+  document.addEventListener('keydown', (e) => {
+    const map = { '1': 'about', '2': 'stack', '3': 'experience', '4': 'contact' };
+    if (map[e.key]) {
+      const el = document.getElementById(map[e.key]);
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }
+  });
+
+  const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  async function openPage() {
+    if (!document.documentElement.classList.contains('intro-active')) return;
+
+    const overlay = document.createElement('div');
+    overlay.className = 'intro-overlay';
+    overlay.setAttribute('aria-hidden', 'true');
+    const logo = document.createElement('div');
+    logo.className = 'intro-logo';
+    const caret = document.createElement('span');
+    caret.className = 'cursor';
+    logo.append(caret);
+    overlay.append(logo);
+    document.body.append(overlay);
+
+    let skipped = false;
+    let movement;
+    const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+    function skip() {
+      skipped = true;
+      movement?.cancel();
+      overlay.remove();
+      document.documentElement.classList.remove('intro-active');
+      clearListeners();
+    }
+    function clearListeners() {
+      document.removeEventListener('pointerdown', skip);
+      document.removeEventListener('keydown', skip);
+      document.removeEventListener('wheel', skip);
+      document.removeEventListener('touchmove', skip);
+      window.removeEventListener('resize', skip);
+      motionPreference.removeEventListener('change', skip);
+    }
+    document.addEventListener('pointerdown', skip, { once: true });
+    document.addEventListener('keydown', skip, { once: true });
+    document.addEventListener('wheel', skip, { once: true, passive: true });
+    document.addEventListener('touchmove', skip, { once: true, passive: true });
+    window.addEventListener('resize', skip, { once: true });
+    motionPreference.addEventListener('change', skip, { once: true });
+
+    try {
+      // Allow the web font to settle before measuring the flight to the hero.
+      await Promise.race([document.fonts.ready, pause(500)]);
+      await pause(120);
+      for (const letter of '[aerwetH]') {
+        if (skipped) return;
+        const glyph = document.createElement('span');
+        glyph.textContent = letter;
+        if (letter === '[' || letter === ']') glyph.className = 'bracket';
+        if (letter === 'H') glyph.className = 'accent';
+        caret.before(glyph);
+        await pause(85);
+      }
+      await pause(200);
+      if (skipped) return;
+
+      const origin = logo.getBoundingClientRect();
+      const target = document.querySelector('.hero h1').getBoundingClientRect();
+      movement = logo.animate([
+        { transform: 'translate(0, 0)' },
+        { transform: `translate(${target.left - origin.left}px, ${target.top - origin.top}px)` }
+      ], { duration: 750, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
+      await movement.finished;
+      if (skipped) return;
+
+      document.body.classList.add('page-entering');
+      document.documentElement.classList.remove('intro-active');
+      overlay.remove();
+      setTimeout(() => document.body.classList.remove('page-entering'), 700);
+    } catch {
+      // Cancellation, font or animation errors must always leave the page readable.
+      skip();
+    } finally {
+      clearListeners();
+    }
+  }
+
+  openPage();
+</script>
+
+</body>
+</html>
